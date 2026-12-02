@@ -1,6 +1,7 @@
 package br.com.jovirds.controllers;
 
 import br.com.jovirds.controllers.docs.GameControllerDocsV2;
+import br.com.jovirds.data.dto.V2.DeveloperRankingDTO;
 import br.com.jovirds.data.dto.V2.GameDTOV2;
 import br.com.jovirds.service.GameService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -80,5 +81,20 @@ public class GameControllerV2 implements GameControllerDocsV2 {
     @Override
     public GameDTOV2 updateV2(@RequestBody GameDTOV2 game) { 
         return gameService.updatev2(game); 
+    }
+
+    @GetMapping(value = "/ranking",
+            produces = {
+                    MediaType.APPLICATION_JSON_VALUE,
+                    MediaType.APPLICATION_XML_VALUE,
+                    MediaType.APPLICATION_YAML_VALUE
+            })
+    @Override
+    public PagedModel<EntityModel<DeveloperRankingDTO>> ranking(
+            @RequestParam(value = "minGames", defaultValue = "1") Integer minGames,
+            @RequestParam(value = "page", defaultValue = "0") Integer page,
+            @RequestParam(value = "size", defaultValue = "12") Integer size
+    ) {
+        return gameService.getDeveloperRanking(minGames, page, size);
     }
 }
