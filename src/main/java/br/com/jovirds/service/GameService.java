@@ -4,6 +4,7 @@ import br.com.jovirds.controllers.GameController;
 import br.com.jovirds.controllers.GameControllerV2;
 import br.com.jovirds.controllers.TesteLogController;
 import br.com.jovirds.data.dto.V1.GameDTO;
+import br.com.jovirds.data.dto.V2.DeveloperRankingDTO;
 import br.com.jovirds.data.dto.V2.GameDTOV2;
 import br.com.jovirds.exception.BadRequestException;
 import br.com.jovirds.exception.FileStorageException;
@@ -16,12 +17,14 @@ import br.com.jovirds.file.importer.factory.FileImporterFactory;
 import br.com.jovirds.mapper.custom.GameMapper;
 import br.com.jovirds.model.Game;
 import br.com.jovirds.repository.GameRepository;
+import br.com.jovirds.repository.projection.DeveloperRankingProjection;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
@@ -31,6 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -56,6 +61,9 @@ public class GameService {
 
     @Autowired
     PagedResourcesAssembler<GameDTOV2> assemblerV2;
+
+    @Autowired
+    PagedResourcesAssembler<DeveloperRankingDTO> rankingAssembler;
 
     @Autowired
     FileImporterFactory importer;
@@ -148,6 +156,42 @@ public class GameService {
                 .map(gameMapper::convertEntityToDTOV2);
 
         return buildPagedModelV2(pageable, gamePage);
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public PagedModel<EntityModel<DeveloperRankingDTO>> getDeveloperRanking(Integer minGames, Integer page, Integer size) {
+        logger.info("Finding Developer Ranking V2");
+
+        if (minGames == null || minGames < 1) {
+            throw new BadRequestException("minGames must be greater than or equal to 1");
+        }
+        if (page == null || page < 0) {
+            throw new BadRequestException("page must be greater than or equal to 0");
+        }
+        if (size == null || size < 1 || size > 100) {
+            throw new BadRequestException("size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+        Page<DeveloperRankingDTO> rankingPage = gameRepository.findDeveloperRanking(minGames, pageable)
+                .map(this::toDeveloperRankingDTO);
+
+        Link selfLink = linkTo(methodOn(GameControllerV2.class)
+                .ranking(minGames, pageable.getPageNumber(), pageable.getPageSize()))
+                .withSelfRel();
+
+        return rankingAssembler.toModel(rankingPage, selfLink);
+    }
+
+    private DeveloperRankingDTO toDeveloperRankingDTO(DeveloperRankingProjection projection) {
+        double roundedAverage = BigDecimal.valueOf(projection.getAverageRating())
+                .setScale(1, RoundingMode.HALF_UP)
+                .doubleValue();
+        return new DeveloperRankingDTO(
+                projection.getDeveloper(),
+                projection.getGamesCount(),
+                roundedAverage
+        );
     }
 
     public GameDTO update(GameDTO game){
