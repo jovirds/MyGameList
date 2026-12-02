@@ -1,16 +1,20 @@
 package br.com.jovirds.controllers.docs;
 
 import br.com.jovirds.data.dto.V2.GameDTOV2;
+import br.com.jovirds.data.dto.V2.ReviewRequestDTO;
+import br.com.jovirds.data.dto.V2.ReviewResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 public interface GameControllerDocsV2 {
@@ -205,5 +209,46 @@ public interface GameControllerDocsV2 {
             }
     )
     GameDTOV2 updateV2(@RequestBody GameDTOV2 game);
+
+    @Operation(
+            summary = "Create a review V2",
+            description = "Cria uma resenha para o jogo",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "Success",
+                            responseCode = "201",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                    schema = @Schema(implementation = ReviewResponseDTO.class)
+                            )
+                    )
+            }
+    )
+    ResponseEntity<ReviewResponseDTO> createReview(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody ReviewRequestDTO review
+    );
+
+    @Operation(
+            summary = "Get Game Reviews V2",
+            description = "Lista as resenhas do jogo",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "Success",
+                            responseCode = "200",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                    array = @ArraySchema(schema = @Schema(implementation = ReviewResponseDTO.class))
+                            )
+                    )
+            }
+    )
+    PagedModel<EntityModel<ReviewResponseDTO>> findReviewsByGameId(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "page", defaultValue = "0") Integer page,
+            @RequestParam(value = "size", defaultValue = "12") Integer size
+    );
 }
 
