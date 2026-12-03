@@ -1,16 +1,20 @@
 package br.com.jovirds.controllers.docs;
 
+import br.com.jovirds.data.dto.V2.CollectionRequestDTO;
+import br.com.jovirds.data.dto.V2.CollectionResponseDTO;
 import br.com.jovirds.data.dto.V2.GameDTOV2;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 public interface GameControllerDocsV2 {
@@ -205,5 +209,76 @@ public interface GameControllerDocsV2 {
             }
     )
     GameDTOV2 updateV2(@RequestBody GameDTOV2 game);
+
+    @Operation(
+            summary = "Create a collection V2",
+            description = "Cria uma nova coleção de jogos",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "Success",
+                            responseCode = "201",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                    schema = @Schema(implementation = CollectionResponseDTO.class)
+                            )
+                    )
+            }
+    )
+    ResponseEntity<CollectionResponseDTO> createCollection(@Valid @RequestBody CollectionRequestDTO collection);
+
+    @Operation(
+            summary = "Add game to collection V2",
+            description = "Adiciona um jogo à coleção",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "Success",
+                            responseCode = "200",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                    schema = @Schema(implementation = CollectionResponseDTO.class)
+                            )
+                    )
+            }
+    )
+    ResponseEntity<CollectionResponseDTO> addGameToCollection(
+            @PathVariable("collectionId") Long collectionId,
+            @PathVariable("gameId") Long gameId
+    );
+
+    @Operation(
+            summary = "Remove game from collection V2",
+            description = "Remove um jogo da coleção",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "No content",
+                            responseCode = "204",
+                            content = @Content
+                    )
+            }
+    )
+    ResponseEntity<Void> removeGameFromCollection(
+            @PathVariable("collectionId") Long collectionId,
+            @PathVariable("gameId") Long gameId
+    );
+
+    @Operation(
+            summary = "Get collection by ID V2",
+            description = "Retorna uma coleção com seus jogos",
+            tags = {"Games V2"},
+            responses = {
+                    @ApiResponse(
+                            description = "Success",
+                            responseCode = "200",
+                            content = @Content(
+                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                    schema = @Schema(implementation = CollectionResponseDTO.class)
+                            )
+                    )
+            }
+    )
+    CollectionResponseDTO getCollection(@PathVariable("collectionId") Long collectionId);
 }
 
