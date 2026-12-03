@@ -1,9 +1,13 @@
 package br.com.jovirds.controllers;
 
 import br.com.jovirds.controllers.docs.GameControllerDocsV2;
+import br.com.jovirds.data.dto.V2.CollectionRequestDTO;
+import br.com.jovirds.data.dto.V2.CollectionResponseDTO;
 import br.com.jovirds.data.dto.V2.GameDTOV2;
+import br.com.jovirds.service.CollectionService;
 import br.com.jovirds.service.GameService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -12,7 +16,11 @@ import org.springframework.data.domain.Sort.Direction;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @RestController
 @RequestMapping("api/game/v2")
@@ -21,6 +29,9 @@ public class GameControllerV2 implements GameControllerDocsV2 {
 
     @Autowired
     private GameService gameService;
+
+    @Autowired
+    private CollectionService collectionService;
 
     @GetMapping(
             produces = {
@@ -80,5 +91,47 @@ public class GameControllerV2 implements GameControllerDocsV2 {
     @Override
     public GameDTOV2 updateV2(@RequestBody GameDTOV2 game) { 
         return gameService.updatev2(game); 
+    }
+
+    @PostMapping(
+            value = "/collections",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE, MediaType.APPLICATION_YAML_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE, MediaType.APPLICATION_YAML_VALUE}
+    )
+    @Override
+    public ResponseEntity<CollectionResponseDTO> createCollection(@Valid @RequestBody CollectionRequestDTO collection) {
+        CollectionResponseDTO created = collectionService.createCollection(collection);
+        return ResponseEntity.ok(created);
+    }
+
+    @PostMapping(
+            value = "/collections/{collectionId}/games/{gameId}",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE, MediaType.APPLICATION_YAML_VALUE}
+    )
+    @Override
+    public ResponseEntity<CollectionResponseDTO> addGameToCollection(
+            @PathVariable("collectionId") Long collectionId,
+            @PathVariable("gameId") Long gameId
+    ) {
+        return ResponseEntity.ok(collectionService.addGameToColection(collectionId, gameId));
+    }
+
+    @DeleteMapping(value = "/collections/{collectionId}/games/{gameId}")
+    @Override
+    public ResponseEntity<Void> removeGameFromCollection(
+            @PathVariable("collectionId") Long collectionId,
+            @PathVariable("gameId") Long gameId
+    ) {
+        collectionService.removeGameFromCollection(collectionId, gameId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(
+            value = "/collections/{collectionId}",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE, MediaType.APPLICATION_YAML_VALUE}
+    )
+    @Override
+    public CollectionResponseDTO getCollection(@PathVariable("collectionId") Long collectionId) {
+        return collectionService.getCollection(collectionId);
     }
 }
